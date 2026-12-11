@@ -193,7 +193,7 @@ silently skip a rule because the skill it names is unavailable.
 
 ## Human Partner Profile
 
-My name is [your name].
+My name is Dennis.
 
 I work as an engineer and also run a number of private projects. My main
 responsibilities are building and maintaining engineering tools (Go CLIs, MCP
