@@ -1,3 +1,8 @@
 build/
 tmp/
 dist/
+
+# agent handoff and local MCP config
+.tmp/
+.mcp.local.json
+!.tmp/keep
