@@ -1,58 +1,144 @@
 # Developer Guide
 
-Developer and tooling documentation for `lw`. End-user documentation belongs
-in `README.md`.
+Developer and tooling documentation for `lw`. End-user documentation is in
+[README.md](README.md). The default branch is `master`.
 
 ## Prerequisites
 
-- Go (`go.mod` declares 1.13; any current Go builds it)
-- `make` and a POSIX shell
-- Docker for the image
+| Tool | Version found | Notes |
+| --- | --- | --- |
+| Go | `go.mod`: `go 1.13`; CI: 1.13; Dockerfile: `golang:1.12-alpine` | Current Go (tested with 1.27) builds it, but `go vet`/`go test` fail, see [Known issues](#known-issues) |
+| `make` | any | Only one target |
+| POSIX shell | `sh` | `bin/setup` uses `bash`; `bin/docker/*` need a shell that knows `source` and `==` (bash, zsh) |
+| Docker | any | For `bin/docker/*` |
+
+Dependencies (`go.mod`): `alecthomas/kingpin` v2.2.6 (flags),
+`gorilla/handlers` v1.4.2 (request logging), `skratchdot/open-golang`
+(browser launch).
 
 ## Build
 
 ```sh
-make build                              # linux/amd64 by default
-GOOS=darwin GOARCH=arm64 bin/build      # any target; output: dist/<GOOS>/<GOARCH>/lw
+make build                            # = bin/build; linux/amd64 by default
+GOOS=darwin GOARCH=arm64 bin/build    # any target; output: dist/<GOOS>/<GOARCH>/lw
+GOOS=windows GOARCH=amd64 bin/build   # note: output is still named lw (no .exe)
 ```
 
-## Commands
+`bin/build` runs `go build` with `CGO_ENABLED=0 -a -installsuffix cgo` and
+`-ldflags "-w -s -X .../cli.CommitHash=... -X .../cli.BuildDate=..."` (the
+`-X` flags have no effect, see Known issues). Extra arguments are passed to
+`go build`, e.g. `bin/build -v`. `dist/` is git-ignored.
 
-The Makefile has a single target and no `help` target yet:
+## Make targets
 
-```
-make build      # build lw (runs bin/build)
-```
+The Makefile has a single target and no `help` target (gap: AGENTS.md asks
+for a machine-parsable `help` target once more targets are added).
 
-Scripts in `bin/`:
+| Target | Description |
+| --- | --- |
+| `make build` | Build `lw` for `$GOOS/$GOARCH` (default linux/amd64) by running `bin/build` |
+
+## Scripts in `bin/`
+
+| Script | What it does | Status |
+| --- | --- | --- |
+| `bin/build` | Static build into `dist/<GOOS>/<GOARCH>/lw` | Works |
+| `bin/test` | `go test -v ./...` | Fails with current Go: vet error, no test files |
+| `bin/setup` | `go get -d -v ./...` (fetch modules) | Obsolete in module mode; use `go mod download` |
+| `bin/package` | `tar.gz` the binary into `dist/<GOOS>/<GOARCH>/local-webserver-<GOOS>_<GOARCH>.tar.gz`; needs `GOOS`/`GOARCH` matching a previous build | Works |
+| `bin/docker/build` | `docker build -t $CI_REGISTRY/$CI_PROJECT_PATH:$CI_COMMIT_SHA -f docker/Dockerfile .` (defaults from `env.sh`: `registry-1.docker.com/feduxorg/local-webserver:latest`) | Fails under `dash` (`source`, `==`); run with `bash bin/docker/build` |
+| `bin/docker/run [sh\|args]` | `docker run --rm` the image as `${CI_PROJECT_NAME}-1`; `sh` gives an interactive shell, other args are appended | Same shell caveat |
+| `bin/docker/deploy` | `docker push` the tag from `env.sh` | Same shell caveat |
+
+All scripts must be run from the repository root (they use relative paths).
+
+Other useful commands:
 
 ```sh
-bin/build                            # CGO_ENABLED=0 build into dist/<GOOS>/<GOARCH>/lw
-bin/test                             # go test -v ./...
-bin/setup                            # go get -d -v ./... (fetch modules)
-GOOS=linux GOARCH=amd64 bin/package  # dist/<GOOS>/<GOARCH>/local-webserver-<GOOS>_<GOARCH>.tar.gz
-bin/docker/build                     # docker build -f docker/Dockerfile, tag from env.sh
-bin/docker/run [sh|args]             # run the image ("sh" for an interactive shell)
-bin/docker/deploy                    # docker push the tag from env.sh
-go vet ./...                         # vet
+go vet ./...            # currently fails, see Known issues
+go mod download         # replacement for bin/setup
 ```
-
-Keep this section in sync with the Makefile and `bin/`: when a target or
-script changes, update these docs in the same commit.
 
 ## Test
 
-`bin/test` runs `go test -v ./...`; there are no test files yet. Manual
-check without the interactive prompt:
+There are no `*_test.go` files. `bin/test` currently fails before running
+anything, because `go test` runs vet and vet rejects
+`internal/cli/network_interfaces.go:15`:
+
+```text
+internal/cli/network_interfaces.go:15:40: conversion from int to string yields a string of one rune, not a string of digits
+FAIL	github.com/feduxorg/local-webserver/internal/cli [build failed]
+```
+
+Manual smoke test without the interactive prompt (output recorded on
+linux/arm64, hence `GOARCH=arm64` and `dist/linux/arm64/`; on amd64 use plain
+`make build` and `dist/linux/amd64/lw`):
 
 ```sh
-./dist/linux/amd64/lw --no-browser --interface 127.0.0.1 --port 8080 &
-curl -sI http://127.0.0.1:8080/
+GOARCH=arm64 make build
+./dist/linux/arm64/lw --no-browser --interface 127.0.0.1 --port 8089 &
+curl -sI http://127.0.0.1:8089/index.html
+# HTTP/1.1 301 Moved Permanently
+# Location: ./
+kill %1
 ```
+
+The server log shows:
+
+```text
+Server listens on 127.0.0.1:8089
+
+Requests:
+127.0.0.1 - - [12/Dec/2026:00:43:27 +0100] "HEAD /index.html HTTP/1.1" 301 0 "" "curl/8.14.1"
+```
+
+Always pass `--interface`, `--port` and `--no-browser` in scripts and tests:
+without `--interface` the interface prompt blocks for 7 seconds.
+
+## CI and releases
+
+- `.github/workflows/go.yml` (on every push): Go 1.13, `go get -v -t -d`,
+  `bin/test`, then `bin/build` for linux, windows and darwin (amd64). On tags
+  it runs `bin/package` for each platform, creates a GitHub release named
+  `Release <tag>` and uploads `local-webserver-<os>_amd64.tar.gz`.
+- `.github/workflows/dockerimage.yml` (on every push): builds
+  `${GITHUB_REPOSITORY}:latest`; on tags it also builds
+  `${GITHUB_REPOSITORY}:<version>` (the tag with a leading `lw-` stripped) and
+  pushes both to Docker Hub.
+
+Releasing therefore means: update `CHANGES.md`, then push a tag, e.g.
+`git tag lw-0.2.0 && git push origin lw-0.2.0`. The version printed by
+`lw --version` comes from the constant `LocalWebserverVersionNumber` in
+`internal/cli/config.go` (currently `0.1.0`); bump it by hand.
 
 ## Conventions
 
-- GitHub Actions (`.github/workflows/go.yml`) tests and cross-builds on every
-  push and creates a release with tarballs on tags;
-  `.github/workflows/dockerimage.yml` pushes the Docker image on tags.
-- The default branch is `master`.
+- Changelog entries go under `## [Unreleased]` in [CHANGES.md](CHANGES.md)
+  (Keep a Changelog).
+- Keep `README.md` usage examples in sync with flag changes, and update this
+  file in the same commit when a `bin/` script or `make` target changes.
+- When changing defaults, flags or the Docker `CMD`, state what becomes
+  reachable from the network: `lw` serves a whole directory on the chosen
+  interface.
+
+## Known issues
+
+Flagged, not fixed (see AGENTS.md: propose a scoped modernisation step):
+
+- `--silent` has no effect: `Config.ParseArgs` in `internal/cli/config.go`
+  never copies the `silent` flag into `Config.Silent`.
+- Version stamping is broken: `bin/build` sets
+  `-X github.com/feduxorg/local-webserver/cli.CommitHash`, but the package is
+  `internal/cli` and `CommitHash`/`BuildDate` are constants, so
+  `lw --version` prints `v0.1.0-`.
+- `go vet` and therefore `go test` fail on current Go (see Test). No tests
+  exist.
+- `bin/setup` uses `go get -d`, obsolete in module mode.
+- `docker/Dockerfile` uses `golang:1.12-alpine` and `alpine:3.11`, while
+  `go.mod` says 1.13.
+- `bin/docker/*` use `source` and `==` under `#!/usr/bin/env sh`, which fails
+  where `sh` is dash.
+- The workflows use deprecated actions (`actions/*@v1`,
+  `create-release`, `upload-release-asset`, `actions-hub/docker@master`) and
+  `::set-output`.
+- Windows builds are named `lw` without `.exe`.
