@@ -17,18 +17,30 @@ jobs:
       with:
         persist-credentials: false
 
-    - name: build the image
-      run: docker build . --file docker/Dockerfile --tag local-webserver:ci
+    - name: set up qemu to run the arm64 image
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
-    - name: check that the container serves as an unprivileged user
+    - name: set up buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: build the images
       run: |
-        docker run --detach --name lw --publish 127.0.0.1:8080:80 local-webserver:ci
-        curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/
-        test "$(docker exec lw id -u)" = 65534
+        for arch in amd64 arm64; do
+          docker buildx build . --file docker/Dockerfile --platform "linux/$arch" --load --tag "local-webserver:$arch"
+        done
 
-    - name: show the server log
-      if: always()
-      run: docker logs lw
+    # Byte 18 of the ELF header names the architecture of the binary.
+    - name: check that the containers serve as an unprivileged user
+      run: |
+        for target in amd64:3e arm64:b7; do
+          arch="${target%:*}"
+          docker run --detach --name "lw-$arch" --platform "linux/$arch" --publish 127.0.0.1:8080:80 "local-webserver:$arch"
+          curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/
+          test "$(docker exec "lw-$arch" id -u)" = 65534
+          test "$(docker exec "lw-$arch" od -An -j18 -N1 -tx1 /usr/local/bin/lw | tr -d ' ')" = "${target#*:}"
+          docker logs "lw-$arch"
+          docker rm --force "lw-$arch"
+        done
 
     - name: log in to docker hub
       if: startsWith(github.ref, 'refs/tags/')
@@ -37,10 +49,10 @@ jobs:
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
 
-    - name: push the image as latest and as version
+    - name: push the multi-platform image as latest and as version
       if: startsWith(github.ref, 'refs/tags/')
       run: |
-        for tag in latest "${GITHUB_REF_NAME#lw-}"; do
-          docker tag local-webserver:ci "${GITHUB_REPOSITORY}:${tag}"
-          docker push "${GITHUB_REPOSITORY}:${tag}"
-        done
+        docker buildx build . --file docker/Dockerfile --platform linux/amd64,linux/arm64 \
+          --tag "${GITHUB_REPOSITORY}:latest" \
+          --tag "${GITHUB_REPOSITORY}:${GITHUB_REF_NAME#lw-}" \
+          --push

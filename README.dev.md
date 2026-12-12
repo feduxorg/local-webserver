@@ -102,8 +102,9 @@ tags they also publish:
 - `.github/workflows/go.yml`: `go vet`, `bin/test`, `govulncheck` and
   `bin/build` for linux and darwin (amd64, arm64) and windows (amd64); a second job
   runs the tests on Windows.
-- `.github/workflows/dockerimage.yml`: builds the image, starts it and checks
-  that it answers and runs as UID 65534.
+- `.github/workflows/dockerimage.yml`: builds the image with `buildx` for
+  linux/amd64 and linux/arm64, starts both and checks that they answer, run as
+  UID 65534 and contain a binary of their architecture.
 
 Actions are pinned to commit SHAs; Renovate
 (`helpers:pinGitHubActionDigests`) keeps the pins current.
@@ -112,8 +113,8 @@ Releasing means: update `CHANGES.md`, then push a tag, e.g.
 `git tag lw-0.4.0 && git push origin lw-0.4.0`. After the tests pass, `go.yml`
 creates the GitHub release with linux and darwin archives (amd64, arm64) and a
 windows archive (amd64).
-`dockerimage.yml` pushes `latest` and the version (the tag without `lw-`) to
-Docker Hub, which needs the repository secrets `DOCKER_USERNAME` and
+`dockerimage.yml` pushes `latest` and the version (the tag without `lw-`) as
+multi-platform image to Docker Hub, which needs the repository secrets `DOCKER_USERNAME` and
 `DOCKER_PASSWORD`. The version printed by
 `lw --version` comes from the constant `LocalWebserverVersionNumber` in
 `internal/cli/config.go` (currently `0.1.0`); bump it by hand.

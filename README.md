@@ -198,7 +198,8 @@ Everyone who can reach your machine on port 8080 can now read the directory.
 
 ### Run in Docker
 
-The image serves `/data` on port 80 (`--interface=0.0.0.0 --port=80 --no-browser`):
+The image exists for linux/amd64 and linux/arm64 (arm64 starting with the
+release after `lw-0.3.0`) and serves `/data` on port 80 (`--interface=0.0.0.0 --port=80 --no-browser`):
 
 ~~~sh
 # image published to Docker Hub by CI on tags

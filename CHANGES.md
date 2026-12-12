@@ -8,6 +8,7 @@ Format follows Keep a Changelog (https://keepachangelog.com).
 ### Added
 
 - Release archives for arm64 on Linux and macOS.
+- The Docker image is published for linux/amd64 and linux/arm64.
 
 - GitHub Actions which build and test the Go code and the Docker image, and on
   tags publish a GitHub release and the image on Docker Hub.
