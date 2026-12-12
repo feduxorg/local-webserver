@@ -7,6 +7,8 @@ Format follows Keep a Changelog (https://keepachangelog.com).
 
 ### Added
 
+- Release archives for arm64 on Linux and macOS.
+
 - GitHub Actions which build and test the Go code and the Docker image, and on
   tags publish a GitHub release and the image on Docker Hub.
 

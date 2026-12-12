@@ -100,7 +100,7 @@ GitHub Actions build and test on pull requests and on pushes to `main`; on
 tags they also publish:
 
 - `.github/workflows/go.yml`: `go vet`, `bin/test`, `govulncheck` and
-  `bin/build` for linux, windows (amd64) and darwin (amd64, arm64); a second job
+  `bin/build` for linux and darwin (amd64, arm64) and windows (amd64); a second job
   runs the tests on Windows.
 - `.github/workflows/dockerimage.yml`: builds the image, starts it and checks
   that it answers and runs as UID 65534.
@@ -110,7 +110,8 @@ Actions are pinned to commit SHAs; Renovate
 
 Releasing means: update `CHANGES.md`, then push a tag, e.g.
 `git tag lw-0.4.0 && git push origin lw-0.4.0`. After the tests pass, `go.yml`
-creates the GitHub release with the linux, windows and darwin (amd64) archives.
+creates the GitHub release with linux and darwin archives (amd64, arm64) and a
+windows archive (amd64).
 `dockerimage.yml` pushes `latest` and the version (the tag without `lw-`) to
 Docker Hub, which needs the repository secrets `DOCKER_USERNAME` and
 `DOCKER_PASSWORD`. The version printed by
