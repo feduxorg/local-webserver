@@ -26,6 +26,11 @@ Format follows Keep a Changelog (https://keepachangelog.com).
   opening the browser.
 - Building needs Go 1.26 or newer.
 
+### Fixed
+
+- `bin/build` without `GOOS`/`GOARCH` builds linux/amd64 as documented, not for
+  the build machine.
+
 ### Security
 
 - Build with a supported Go version (Go 1.13 had 42 reachable standard library
