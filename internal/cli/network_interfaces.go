@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -12,7 +13,7 @@ type InvalidNetworkInterfaceError struct {
 }
 
 func (e InvalidNetworkInterfaceError) Error() string {
-	return "Unknown interface number: " + string(e.InterfaceNumber)
+	return "Unknown interface number: " + strconv.Itoa(e.InterfaceNumber)
 }
 
 type NetworkInterface struct {

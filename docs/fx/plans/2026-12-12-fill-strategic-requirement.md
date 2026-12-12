@@ -104,6 +104,8 @@ On completion tick each step (`- [x]`). Record each checkpoint commit as a `- Co
 ### Task 0: Pre-flight and worktree
 
 - Base: 655e410e7ccb0efbfc34dce3d1f0a496a38eb6dc
+- Channels: ssh=ok pr=ok
+- Commit: a3a51d9e44e9325892d0b5192a6d8f9c35e744fc
 
 **Files:**
 - Modify: `$CLONE/$PLAN_FILE` (BASE value, Step 2), then Create: `$WT/$PLAN_FILE` (Step 5)
@@ -169,7 +171,7 @@ On completion tick each step (`- [x]`). Record each checkpoint commit as a `- Co
   git -C "$CLONE" status --porcelain
   ```
   Expected: the status prints nothing. From here on edit only `$WT/$PLAN_FILE`.
-- [ ] **Step 6: Delivery channels (record only; never stops)**
+- [x] **Step 6: Delivery channels (record only; never stops)**
   ```bash
   ssh-add -l
   git -C "$CLONE" ls-remote origin HEAD
@@ -178,6 +180,8 @@ On completion tick each step (`- [x]`). Record each checkpoint commit as a `- Co
   Record under the Task 0 heading in `$WT/$PLAN_FILE`: `- Channels: ssh=<ok|down> pr=<ok|down>` (ssh=ok when `ssh-add -l` lists a key and `ls-remote` prints a SHA; pr=ok when `gh api` prints `feduxorg/local-webserver`). This line is committed with Task 1.
 
 ### Task 1: Fix the interface-number error message (TDD)
+
+- Tests: `go vet ./...` exit 0; `?   	github.com/feduxorg/local-webserver/cmd/lw	[no test files]`; `ok  	github.com/feduxorg/local-webserver/internal/cli	0.002s`
 
 **Files:**
 - Create: `$WT/internal/cli/network_interfaces_test.go`
@@ -189,7 +193,7 @@ On completion tick each step (`- [x]`). Record each checkpoint commit as a `- Co
 - Consumes: the worktree and the committed plan from Task 0.
 - Produces: `InvalidNetworkInterfaceError.Error()` returns `"Unknown interface number: " + strconv.Itoa(n)` (unchanged signature `func (e InvalidNetworkInterfaceError) Error() string`); `go vet ./...` and `go test ./...` pass, which Task 2's acceptance criterion relies on.
 
-- [ ] **Step 1: Write the failing test** (prelude plus the workspace guard)
+- [x] **Step 1: Write the failing test** (prelude plus the workspace guard)
 
 Create `$WT/internal/cli/network_interfaces_test.go` with exactly:
 
@@ -210,7 +214,7 @@ func TestInvalidNetworkInterfaceErrorShowsNumberAsDigits(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run it to verify it fails for the right reason**
+- [x] **Step 2: Run it to verify it fails for the right reason**
 
 Run: `go -C "$WT" test -vet=off -run TestInvalidNetworkInterfaceErrorShowsNumberAsDigits -v ./internal/cli/`
 Expected: exit 1 with
@@ -220,7 +224,7 @@ Expected: exit 1 with
 ```
 (`-vet=off` is needed only here: with vet on, the package does not build because of the same bug, which would hide the assertion.) Any other failure → `BLOCKED: Task 1 Step 2 — <first error line>`.
 
-- [ ] **Step 3: Minimal fix**
+- [x] **Step 3: Minimal fix**
 
 In `$WT/internal/cli/network_interfaces.go` change the import block to:
 
@@ -240,7 +244,7 @@ and line 15 (inside `func (e InvalidNetworkInterfaceError) Error() string`) to:
 	return "Unknown interface number: " + strconv.Itoa(e.InterfaceNumber)
 ```
 
-- [ ] **Step 4: Run the test, vet, the whole suite and the build**
+- [x] **Step 4: Run the test, vet, the whole suite and the build**
 
 ```bash
 go -C "$WT" test -run TestInvalidNetworkInterfaceErrorShowsNumberAsDigits -v ./internal/cli/
@@ -251,7 +255,7 @@ make -C "$WT" build
 ```
 Expected: `--- PASS: TestInvalidNetworkInterfaceErrorShowsNumberAsDigits`; vet prints nothing and exits 0; `go test ./...` prints `?   	github.com/feduxorg/local-webserver/cmd/lw	[no test files]` and `ok  	github.com/feduxorg/local-webserver/internal/cli	<time>`; `gofmt -l` prints nothing; `make build` exits 0 (`dist/` is git-ignored). Save the `go vet` exit status and the two `go test ./...` lines as `{{TEST_RESULT}}` (write them under the Task 1 heading as `- Tests: …`).
 
-- [ ] **Step 5: Update the docs that say no tests exist or vet fails**
+- [x] **Step 5: Update the docs that say no tests exist or vet fails**
 
 In `$WT/README.dev.md`:
 - line 10, replace `Current Go (tested with 1.27) builds it, but `go vet`/`go test` fail, see [Known issues](#known-issues) |` with `Current Go (tested with 1.27) builds, vets and tests it |`;
@@ -281,7 +285,7 @@ Expected: no output lines, then `rc=1`.
 Run: `git -C "$WT" diff --stat`
 Expected: `AGENTS.md`, `README.dev.md`, `docs/fx/plans/2026-12-12-fill-strategic-requirement.md` and `internal/cli/network_interfaces.go` changed (the new test file is untracked until Step 6).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 Tick Steps 1-6 of this task and add Task 0's `- Commit: <sha>` line under `### Task 0` (the SHA printed by `git -C "$WT" log -1 --format=%H --grep='task 0 — add plan'`). Write `$WT/.tmp/commit-task-1.txt` with exactly:
 
