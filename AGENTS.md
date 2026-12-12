@@ -16,7 +16,8 @@ Layout:
 
 - `cmd/lw/main.go`: entry point; `internal/cli/`: flags and version
   (`config.go`), interface selection (`network_interfaces.go`), output
-  (`output.go`), HTTP server (`server.go`).
+  (`output.go`), HTTP handler and server (`server.go`), confined file access
+  (`filesystem.go`).
 - `bin/`: developer scripts (`build`, `test`, `setup`, `package`,
   `docker/{build,run,deploy}`); `env.sh`: Docker defaults.
 - `docker/Dockerfile`: multi-stage image serving `/data` on port 80.
@@ -37,9 +38,8 @@ go vet ./...
 Known issues to flag, not to fix unasked:
 `bin/build` stamps `-X github.com/feduxorg/local-webserver/cli.CommitHash`,
 but the values are constants in `internal/cli`, so version stamping has no
-effect; `bin/setup` uses `go get -d` (obsolete in module mode); the
-Dockerfile uses `golang:1.12` while `go.mod` says 1.13; `bin/docker/*` use
-`source` and `==` under `sh`.
+effect; `bin/setup` uses `go get -d` (obsolete in module mode);
+`bin/docker/*` use `source` and `==` under `sh`.
 
 ## Required Plugins
 
@@ -204,12 +204,12 @@ followed by `curl -sI http://127.0.0.1:8080/`.
 
 Default behaviours for this repository:
 
-- This is an old codebase (Go 1.13, kingpin). Keep changes
-  focused on the task. When the task touches an outdated part (the toolchain,
+- This is an old codebase (kingpin, obsolete scripts). Keep changes focused on
+  the task. When the task touches an outdated part (the toolchain,
   `go get -d`, the Dockerfile base images), name the
   problem and propose a separate, scoped modernisation step instead of
   folding it in.
-- The test suite is small (`internal/cli/network_interfaces_test.go`). Fix
+- The test suite is small (`internal/cli`). Fix
   bugs test-first (Debugging section) and extend the tests in `internal/cli`
   (interface listing, flag defaults, server handler with `httptest`).
 - Version stamping is broken (`-X` targets a non-existent package path and

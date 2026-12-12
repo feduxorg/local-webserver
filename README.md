@@ -38,6 +38,19 @@ What makes `lw` so nice and sweet?
 > subdirectories, to everyone who can reach the chosen interface. Pick
 > `127.0.0.1` unless you really want to share with your network.
 
+What `lw` refuses to do:
+
+* Hidden files and directories (`.env`, `.git/`, `.ssh/`) are neither served
+  nor listed; `.well-known` is the exception.
+* Symlinks which point outside of the served directory return `404`. Absolute
+  symlinks do so too, even if they point inside; use relative ones.
+* Only `GET` and `HEAD` are allowed.
+* On a loopback interface, requests must use `localhost` or a loopback address
+  as host name, which protects against DNS rebinding. Behind a reverse proxy,
+  have it send such a `Host` header.
+
+There is no TLS and no authentication.
+
 ## Quick start
 
 Download a release (see below) or build from source with Go:
@@ -211,6 +224,9 @@ docker run --rm -p 8080:80 -v "$PWD:/data:ro" registry-1.docker.com/feduxorg/loc
 The local tag comes from `env.sh` (`$CI_REGISTRY/$CI_PROJECT_PATH:$CI_COMMIT_SHA`);
 override the variables in the environment, e.g. `CI_COMMIT_SHA=dev bin/docker/build`.
 Then open `http://localhost:8080/`.
+
+The server runs as `nobody` (UID 65534), so the files mounted at `/data` must be
+readable by that user. To run it as yourself, add `--user "$(id -u):$(id -g)"`.
 
 ## Repository layout
 

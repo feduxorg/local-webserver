@@ -7,13 +7,13 @@ Developer and tooling documentation for `lw`. End-user documentation is in
 
 | Tool | Version found | Notes |
 | --- | --- | --- |
-| Go | `go.mod`: `go 1.13`; Dockerfile: `golang:1.12-alpine` | Current Go (tested with 1.27) builds, vets and tests it |
+| Go | `go.mod`: `go 1.26`, `toolchain go1.27.5`; Dockerfile: `golang:1.27.5-alpine` | Needs at least 1.26; keep `go.mod` and the Dockerfile in step |
 | `make` | any | Only one target |
 | POSIX shell | `sh` | `bin/setup` uses `bash`; `bin/docker/*` need a shell that knows `source` and `==` (bash, zsh) |
 | Docker | any | For `bin/docker/*` |
 
 Dependencies (`go.mod`): `alecthomas/kingpin` v2.2.6 (flags),
-`gorilla/handlers` v1.4.2 (request logging), `skratchdot/open-golang`
+`gorilla/handlers` v1.5.2 (request logging), `skratchdot/open-golang`
 (browser launch).
 
 ## Build
@@ -61,9 +61,11 @@ go mod download         # replacement for bin/setup
 
 ## Test
 
-`internal/cli/network_interfaces_test.go` holds the first test: the
-"unknown interface number" error shows the number as digits. `bin/test`
-(`go test -v ./...`) runs it; `go vet ./...` passes.
+Tests live in `internal/cli`: interface list (`network_interfaces_test.go`),
+served files (`filesystem_test.go`) and request handling (`server_test.go`).
+`bin/test` (`go test -v ./...`) runs them; `go vet ./...` passes. Check for
+known vulnerabilities with
+`go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`, as CI does.
 
 Manual smoke test without the interactive prompt (output recorded on
 linux/arm64, hence `GOARCH=arm64` and `dist/linux/arm64/`; on amd64 use plain
@@ -93,7 +95,8 @@ without `--interface` the interface prompt blocks for 7 seconds.
 ## CI and releases
 
 The GitHub Actions workflows were removed; the repository carries no CI
-configuration. Releases are manual: update `CHANGES.md`, run `bin/test`,
+configuration. Releases are manual: update `CHANGES.md`, run `bin/test` and
+`go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`,
 build and package each platform with `GOOS=<os> GOARCH=amd64 bin/build` and
 `GOOS=<os> GOARCH=amd64 bin/package` (archives land in
 `dist/<os>/amd64/local-webserver-<os>_amd64.tar.gz`), and push the Docker
@@ -122,8 +125,6 @@ Flagged, not fixed (see AGENTS.md: propose a scoped modernisation step):
   `internal/cli` and `CommitHash`/`BuildDate` are constants, so
   `lw --version` prints `v0.1.0-`.
 - `bin/setup` uses `go get -d`, obsolete in module mode.
-- `docker/Dockerfile` uses `golang:1.12-alpine` and `alpine:3.11`, while
-  `go.mod` says 1.13.
 - `bin/docker/*` use `source` and `==` under `#!/usr/bin/env sh`, which fails
   where `sh` is dash.
 - Windows builds are named `lw` without `.exe`.
