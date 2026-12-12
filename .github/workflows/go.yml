@@ -6,18 +6,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
 
-    - name: set up go 1.13
-      uses: actions/setup-go@v1
+    - name: check out code into the go module directory
+      uses: actions/checkout@v4
+
+    - name: set up go from go.mod
+      uses: actions/setup-go@v5
       with:
-        go-version: 1.13
+        go-version-file: go.mod
       id: go
 
-    - name: check out code into the go module directory
-      uses: actions/checkout@v1
-
     - name: get dependencies
-      run: |
-        go get -v -t -d ./...
+      run: go mod download
+
+    - name: vet
+      run: go vet ./...
 
     - name: test
       run: bin/test

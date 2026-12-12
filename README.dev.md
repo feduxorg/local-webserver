@@ -7,7 +7,7 @@ Developer and tooling documentation for `lw`. End-user documentation is in
 
 | Tool | Version found | Notes |
 | --- | --- | --- |
-| Go | `go.mod`: `go 1.13`; CI: 1.13; Dockerfile: `golang:1.12-alpine` | Current Go (tested with 1.27) builds, vets and tests it |
+| Go | `go.mod`: `go 1.13`; CI: the `go.mod` version (`actions/setup-go@v5`, `go-version-file`); Dockerfile: `golang:1.12-alpine` | Current Go (tested with 1.27) builds, vets and tests it |
 | `make` | any | Only one target |
 | POSIX shell | `sh` | `bin/setup` uses `bash`; `bin/docker/*` need a shell that knows `source` and `==` (bash, zsh) |
 | Docker | any | For `bin/docker/*` |
@@ -92,7 +92,7 @@ without `--interface` the interface prompt blocks for 7 seconds.
 
 ## CI and releases
 
-- `.github/workflows/go.yml` (on every push): Go 1.13, `go get -v -t -d`,
+- `.github/workflows/go.yml` (on every push): Go from `go.mod`, `go mod download`, `go vet ./...`,
   `bin/test`, then `bin/build` for linux, windows and darwin (amd64). On tags
   it runs `bin/package` for each platform, creates a GitHub release named
   `Release <tag>` and uploads `local-webserver-<os>_amd64.tar.gz`.
@@ -131,7 +131,7 @@ Flagged, not fixed (see AGENTS.md: propose a scoped modernisation step):
   `go.mod` says 1.13.
 - `bin/docker/*` use `source` and `==` under `#!/usr/bin/env sh`, which fails
   where `sh` is dash.
-- The workflows use deprecated actions (`actions/*@v1`,
+- The workflows use deprecated actions (`actions/checkout@v1` in `dockerimage.yml`,
   `create-release`, `upload-release-asset`, `actions-hub/docker@master`) and
   `::set-output`.
 - Windows builds are named `lw` without `.exe`.

@@ -207,7 +207,7 @@ followed by `curl -sI http://127.0.0.1:8080/`.
 
 Default behaviours for this repository:
 
-- This is an old codebase (Go 1.13, kingpin, GitHub Actions v1). Keep changes
+- This is an old codebase (Go 1.13, kingpin, deprecated GitHub Actions). Keep changes
   focused on the task. When the task touches an outdated part (the toolchain,
   deprecated actions, `go get -d`, the Dockerfile base images), name the
   problem and propose a separate, scoped modernisation step instead of

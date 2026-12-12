@@ -13,7 +13,7 @@
 
 - Not a production web server: no TLS, authentication, access control, uploads or dynamic content.
 - No configuration file and no growing option surface beyond the few flags above.
-- No toolchain modernisation folded into feature work (Go 1.13, kingpin, GitHub Actions v1 stay until a separate, scoped modernisation step is approved).
+- No toolchain modernisation folded into feature work (Go 1.13, kingpin, the deprecated release and Docker actions stay until a separate, scoped modernisation step is approved).
 
 ## Constraints
 
