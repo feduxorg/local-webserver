@@ -71,44 +71,32 @@ prompt and without opening a browser:
 
 ## Download
 
-You can use the following commandline to download and extract the current
-version of "local-webserver" to the current working directory. You find all
-releases of "local-webserver"
-[here: https://github.com/feduxorg/local-webserver/releases/latest](https://github.com/feduxorg/local-webserver/releases/latest).
-Each release archive contains a single binary named `lw`.
+Download and extract the latest release to the current working directory. All
+releases are listed
+[here](https://github.com/feduxorg/local-webserver/releases/latest). Each
+archive contains a single binary named `lw`. Linux and macOS archives exist for
+`amd64` and `arm64` (`arm64` starting with the release after `lw-0.3.0`), the
+Windows archive for `amd64`.
 
 * Linux
 
   ~~~sh
-  curl -s https://api.github.com/repos/feduxorg/local-webserver/releases/latest \
-  | grep -e "browser_download_url.*linux.*" \
-  | cut -d : -f 2,3 \
-  | tr -d \" \
-  | xargs -I {} sh -c 'curl -L {} | tar -xzf -'
-  ~~~
-
-* Windows
-
-  ~~~sh
-  curl -s https://api.github.com/repos/feduxorg/local-webserver/releases/latest \
-  | grep -e "browser_download_url.*windows.*" \
-  | cut -d : -f 2,3 \
-  | tr -d \" \
-  | xargs -I {} sh -c 'curl -L {} | tar -xzf -'
+  ARCH=$(uname -m | sed -e 's/x86_64/amd64/' -e 's/aarch64/arm64/')
+  curl -fsSL "https://github.com/feduxorg/local-webserver/releases/latest/download/local-webserver-linux_${ARCH}.tar.gz" | tar -xzf -
   ~~~
 
 * MacOS
 
   ~~~sh
-  curl -s https://api.github.com/repos/feduxorg/local-webserver/releases/latest \
-  | grep -e "browser_download_url.*darwin.*" \
-  | cut -d : -f 2,3 \
-  | tr -d \" \
-  | xargs -I {} sh -c 'curl -L {} | tar -xzf -'
+  ARCH=$(uname -m | sed -e 's/x86_64/amd64/')   # Apple Silicon reports arm64
+  curl -fsSL "https://github.com/feduxorg/local-webserver/releases/latest/download/local-webserver-darwin_${ARCH}.tar.gz" | tar -xzf -
   ~~~
 
-Releases are built for `amd64` only (Linux, Windows, macOS). For other
-architectures, e.g. Apple Silicon, build from source (see Quick start).
+* Windows
+
+  ~~~sh
+  curl -fsSL https://github.com/feduxorg/local-webserver/releases/latest/download/local-webserver-windows_amd64.tar.gz | tar -xzf -
+  ~~~
 
 ## Usage
 
@@ -210,7 +198,8 @@ Everyone who can reach your machine on port 8080 can now read the directory.
 
 ### Run in Docker
 
-The image serves `/data` on port 80 (`--interface=0.0.0.0 --port=80 --no-browser`):
+The image exists for linux/amd64 and linux/arm64 (arm64 starting with the
+release after `lw-0.3.0`) and serves `/data` on port 80 (`--interface=0.0.0.0 --port=80 --no-browser`):
 
 ~~~sh
 # image published to Docker Hub by CI on tags

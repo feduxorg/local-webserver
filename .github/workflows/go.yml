@@ -1,0 +1,96 @@
+name: Go
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+
+    - name: check out the repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: set up go from go.mod
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+
+    - name: get dependencies
+      run: go mod download
+
+    - name: vet
+      run: go vet ./...
+
+    - name: test
+      run: bin/test
+
+    - name: check for known vulnerabilities
+      run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+    - name: build all release targets
+      run: |
+        for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+          GOOS="${target%/*}" GOARCH="${target#*/}" bin/build
+        done
+
+  windows:
+    name: test on windows
+    runs-on: windows-latest
+    steps:
+
+    - name: check out the repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: set up go from go.mod
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+
+    - name: test
+      run: go test -v ./...
+
+  release:
+    name: release
+    needs: [build, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+
+    - name: check out the repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: set up go from go.mod
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false # do not build releases from a cache other runs can write
+
+    - name: build and package
+      run: |
+        for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+          GOOS="${target%/*}" GOARCH="${target#*/}" bin/build
+          GOOS="${target%/*}" GOARCH="${target#*/}" bin/package
+        done
+
+    - name: create release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "$GITHUB_REF_NAME" \
+          --verify-tag \
+          --title "Release $GITHUB_REF" \
+          --notes "" \
+          dist/*/*/local-webserver-*.tar.gz

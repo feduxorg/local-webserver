@@ -1,4 +1,6 @@
-FROM golang:1.27.5-alpine AS build
+# The build stage runs on the build machine and cross-compiles for the platform
+# of the image. BuildKit sets the platform arguments.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 LABEL org.opencontainers.image.authors="dev <aet> fedux dot org"
 
 RUN apk update \
@@ -7,7 +9,10 @@ RUN apk update \
 
 COPY . /build/local-webserver
 WORKDIR /build/local-webserver
-RUN bin/build
+
+ARG TARGETOS
+ARG TARGETARCH
+RUN GOOS="$TARGETOS" GOARCH="$TARGETARCH" bin/build
 
 ####
 
@@ -18,7 +23,9 @@ RUN apk update --no-cache \
     && apk add tini \
     && mkdir /data
 
-COPY --from=build /build/local-webserver/dist/linux/amd64/lw /usr/local/bin/lw
+ARG TARGETOS
+ARG TARGETARCH
+COPY --from=build /build/local-webserver/dist/${TARGETOS}/${TARGETARCH}/lw /usr/local/bin/lw
 RUN chmod +x /usr/local/bin/lw
 
 # nobody: port 80 stays usable, Docker allows unprivileged processes to bind it.

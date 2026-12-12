@@ -64,8 +64,8 @@ go mod download         # replacement for bin/setup
 Tests live in `internal/cli`: interface list (`network_interfaces_test.go`),
 served files (`filesystem_test.go`) and request handling (`server_test.go`).
 `bin/test` (`go test -v ./...`) runs them; `go vet ./...` passes.
-`filesystem_windows_test.go` (8.3 short names) only runs on Windows: run
-`go test ./...` there before releasing a Windows build. Check for
+`filesystem_windows_test.go` (8.3 short names) only runs on Windows, which the
+`windows` CI job covers. Check for
 known vulnerabilities with
 `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`, as CI does.
 
@@ -96,13 +96,26 @@ without `--interface` the interface prompt blocks for 7 seconds.
 
 ## CI and releases
 
-The GitHub Actions workflows were removed; the repository carries no CI
-configuration. Releases are manual: update `CHANGES.md`, run `bin/test` and
-`go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`,
-build and package each platform with `GOOS=<os> GOARCH=amd64 bin/build` and
-`GOOS=<os> GOARCH=amd64 bin/package` (archives land in
-`dist/<os>/amd64/local-webserver-<os>_amd64.tar.gz`), and push the Docker
-image with `bin/docker/build` and `bin/docker/deploy`. The version printed by
+GitHub Actions build and test on pull requests and on pushes to `main`; on
+tags they also publish:
+
+- `.github/workflows/go.yml`: `go vet`, `bin/test`, `govulncheck` and
+  `bin/build` for linux and darwin (amd64, arm64) and windows (amd64); a second job
+  runs the tests on Windows.
+- `.github/workflows/dockerimage.yml`: builds the image with `buildx` for
+  linux/amd64 and linux/arm64, starts both and checks that they answer, run as
+  UID 65534 and contain a binary of their architecture.
+
+Actions are pinned to commit SHAs; Renovate
+(`helpers:pinGitHubActionDigests`) keeps the pins current.
+
+Releasing means: update `CHANGES.md`, then push a tag, e.g.
+`git tag lw-0.4.0 && git push origin lw-0.4.0`. After the tests pass, `go.yml`
+creates the GitHub release with linux and darwin archives (amd64, arm64) and a
+windows archive (amd64).
+`dockerimage.yml` pushes `latest` and the version (the tag without `lw-`) as
+multi-platform image to Docker Hub, which needs the repository secrets `DOCKER_USERNAME` and
+`DOCKER_PASSWORD`. The version printed by
 `lw --version` comes from the constant `LocalWebserverVersionNumber` in
 `internal/cli/config.go` (currently `0.1.0`); bump it by hand.
 
