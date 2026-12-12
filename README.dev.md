@@ -117,7 +117,7 @@ windows archive (amd64).
 multi-platform image to Docker Hub, which needs the repository secrets `DOCKER_USERNAME` and
 `DOCKER_PASSWORD`. The version printed by
 `lw --version` comes from the constant `LocalWebserverVersionNumber` in
-`internal/cli/config.go` (currently `0.1.0`); bump it by hand.
+`internal/cli/config.go` (currently `0.4.0`); bump it by hand.
 
 ## Conventions
 
@@ -138,7 +138,7 @@ Flagged, not fixed (see AGENTS.md: propose a scoped modernisation step):
 - Version stamping is broken: `bin/build` sets
   `-X github.com/feduxorg/local-webserver/cli.CommitHash`, but the package is
   `internal/cli` and `CommitHash`/`BuildDate` are constants, so
-  `lw --version` prints `v0.1.0-`.
+  `lw --version` prints `v0.4.0-`.
 - `bin/setup` uses `go get -d`, obsolete in module mode.
 - `bin/docker/*` use `source` and `==` under `#!/usr/bin/env sh`, which fails
   where `sh` is dash.

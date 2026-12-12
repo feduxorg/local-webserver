@@ -123,7 +123,7 @@ Flags:
 | `--directory` | directory containing the `lw` binary | Directory to serve |
 | `--browser` / `--no-browser` | `--browser` | Open the URL in the default browser |
 | `--silent` | off | Intended to suppress output; currently has no effect (see [README.dev.md](README.dev.md#known-issues)) |
-| `--version` | | Print the version, e.g. `v0.1.0-` |
+| `--version` | | Print the version, e.g. `v0.4.0-` |
 
 If `--interface` is not given, the server will ask you which interface it
 should use on startup. If you do nothing and wait 7s or press ENTER

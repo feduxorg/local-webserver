@@ -5,11 +5,12 @@ Format follows Keep a Changelog (https://keepachangelog.com).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
 ### Added
 
 - Release archives for arm64 on Linux and macOS.
 - The Docker image is published for linux/amd64 and linux/arm64.
-
 - GitHub Actions which build and test the Go code and the Docker image, and on
   tags publish a GitHub release and the image on Docker Hub.
 
@@ -24,8 +25,6 @@ Format follows Keep a Changelog (https://keepachangelog.com).
 - `lw` exits if the directory does not exist or the port is taken, before
   opening the browser.
 - Building needs Go 1.26 or newer.
-
-### Fixed
 
 ### Security
 

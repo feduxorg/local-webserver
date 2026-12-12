@@ -14,7 +14,7 @@ import (
 
 // LocalWebserverVersionNumber represents the current build version.
 // This should be the only one
-const LocalWebserverVersionNumber = "0.1.0"
+const LocalWebserverVersionNumber = "0.4.0"
 
 // VersionSuffix is the suffix used in the  version string.
 // It will be blank for release versions.
