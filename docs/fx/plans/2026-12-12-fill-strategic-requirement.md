@@ -316,6 +316,8 @@ Expected: the commit succeeds; the count prints `2`; the status prints nothing.
 
 ### Task 2: Fill strategic requirement
 
+- Commit: 5e51e7a4bd82eed2a9640b7c5e244fc69a4adac2
+
 **Files:**
 - Modify: `$WT/REQUIREMENT.md` (whole file, currently the 20-line template stub)
 - Modify: `$WT/CHANGES.llm.md:9` (new first entry under `## [Unreleased]`)
@@ -423,6 +425,8 @@ Expected: the commit succeeds; the count prints `3`; the status prints nothing.
 
 ### Task 3: Deliver
 
+- Secret scan: 3 commits scanned. … no leaks found (gitleaks, 655e410e..5e51e7a4)
+
 **Files:**
 - Modify: `$WT/$PLAN_FILE` (ticks, last `- Commit:` lines, `- PR:` or `- DELIVERY BLOCKED:`)
 - Create: `$WT/.tmp/commit-task-3*.txt`, `$WT/.tmp/pr-body.md`, `$WT/.tmp/gitleaks.json` (git-ignored)
@@ -433,20 +437,20 @@ Expected: the commit succeeds; the count prints `3`; the status prints nothing.
 
 Resume: a blocked run resumes at the step its `- DELIVERY BLOCKED:` line names, with the Global Constraints prelude (BASE filled) plus the workspace guard. Steps 1-3 are not repeated on resume.
 
-- [ ] **Step 1: Branch check** (prelude plus the workspace guard)
+- [x] **Step 1: Branch check** (prelude plus the workspace guard)
   ```bash
   git -C "$WT" log --oneline "$BASE"..HEAD
   git -C "$WT" status --porcelain
   go -C "$WT" vet ./... && go -C "$WT" test ./...
   ```
   Expected log (newest first): `… task 2 — fill REQUIREMENT.md`, `… task 1 — fix interface-number error message`, `… task 0 — add plan` (all `checkpoint(fill-strategic-requirement): …`). Status prints nothing. Vet and tests pass (`ok  	github.com/feduxorg/local-webserver/internal/cli`). No merge from `$DEFAULT_BRANCH` is planned.
-- [ ] **Step 2: Secret scan (measured)**
+- [x] **Step 2: Secret scan (measured)**
   ```bash
   N=$(git -C "$WT" rev-list --count "$BASE"..HEAD); echo "N=$N"; test "$N" -gt 0 || exit 2
   gitleaks git --no-color --log-opts="$BASE..HEAD" "$WT" --report-path "$WT/.tmp/gitleaks.json"
   ```
   Expected: `N=3`; gitleaks exits 0 and prints `3 commits scanned.` and `no leaks found`. A different count or any leak → `BLOCKED: Task 3 Step 2 — <line>`. Save the line `3 commits scanned. … no leaks found` as `{{SCAN_RESULT}}`.
-- [ ] **Step 3: Record**
+- [x] **Step 3: Record**
   Tick Steps 1-3 of this task and add Task 2's `- Commit: <sha>` line under `### Task 2` (from `git -C "$WT" log -1 --format=%H --grep='task 2 — fill'`). Write `$WT/.tmp/commit-task-3.txt` with exactly:
   ```text
   checkpoint(fill-strategic-requirement): task 3 — record delivery
