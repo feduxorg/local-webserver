@@ -426,6 +426,7 @@ Expected: the commit succeeds; the count prints `3`; the status prints nothing.
 ### Task 3: Deliver
 
 - Secret scan: 3 commits scanned. … no leaks found (gitleaks, 655e410e..5e51e7a4)
+- DELIVERY BLOCKED: PR (branch pushed) (2026-12-12T14:12Z) — resume at Task 3 Step 5 (gh pr create: GraphQL: Resource not accessible by personal access token (createPullRequest))
 
 **Files:**
 - Modify: `$WT/$PLAN_FILE` (ticks, last `- Commit:` lines, `- PR:` or `- DELIVERY BLOCKED:`)
@@ -497,7 +498,7 @@ Resume: a blocked run resumes at the step its `- DELIVERY BLOCKED:` line names, 
 
   Plan-ID: d61102a3
   ```
-- [ ] **Step 4: Re-check channels and `[skip ci]`, then push**
+- [x] **Step 4: Re-check channels and `[skip ci]`, then push**
   ```bash
   ssh-add -l
   git -C "$CLONE" ls-remote origin HEAD
