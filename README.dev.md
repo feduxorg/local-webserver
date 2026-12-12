@@ -7,7 +7,7 @@ Developer and tooling documentation for `lw`. End-user documentation is in
 
 | Tool | Version found | Notes |
 | --- | --- | --- |
-| Go | `go.mod`: `go 1.13`; CI: 1.13; Dockerfile: `golang:1.12-alpine` | Current Go (tested with 1.27) builds it, but `go vet`/`go test` fail, see [Known issues](#known-issues) |
+| Go | `go.mod`: `go 1.13`; CI: 1.13; Dockerfile: `golang:1.12-alpine` | Current Go (tested with 1.27) builds, vets and tests it |
 | `make` | any | Only one target |
 | POSIX shell | `sh` | `bin/setup` uses `bash`; `bin/docker/*` need a shell that knows `source` and `==` (bash, zsh) |
 | Docker | any | For `bin/docker/*` |
@@ -43,7 +43,7 @@ for a machine-parsable `help` target once more targets are added).
 | Script | What it does | Status |
 | --- | --- | --- |
 | `bin/build` | Static build into `dist/<GOOS>/<GOARCH>/lw` | Works |
-| `bin/test` | `go test -v ./...` | Fails with current Go: vet error, no test files |
+| `bin/test` | `go test -v ./...` | Works: runs the `internal/cli` tests |
 | `bin/setup` | `go get -d -v ./...` (fetch modules) | Obsolete in module mode; use `go mod download` |
 | `bin/package` | `tar.gz` the binary into `dist/<GOOS>/<GOARCH>/local-webserver-<GOOS>_<GOARCH>.tar.gz`; needs `GOOS`/`GOARCH` matching a previous build | Works |
 | `bin/docker/build` | `docker build -t $CI_REGISTRY/$CI_PROJECT_PATH:$CI_COMMIT_SHA -f docker/Dockerfile .` (defaults from `env.sh`: `registry-1.docker.com/feduxorg/local-webserver:latest`) | Fails under `dash` (`source`, `==`); run with `bash bin/docker/build` |
@@ -55,20 +55,15 @@ All scripts must be run from the repository root (they use relative paths).
 Other useful commands:
 
 ```sh
-go vet ./...            # currently fails, see Known issues
+go vet ./...            # passes
 go mod download         # replacement for bin/setup
 ```
 
 ## Test
 
-There are no `*_test.go` files. `bin/test` currently fails before running
-anything, because `go test` runs vet and vet rejects
-`internal/cli/network_interfaces.go:15`:
-
-```text
-internal/cli/network_interfaces.go:15:40: conversion from int to string yields a string of one rune, not a string of digits
-FAIL	github.com/feduxorg/local-webserver/internal/cli [build failed]
-```
+`internal/cli/network_interfaces_test.go` holds the first test: the
+"unknown interface number" error shows the number as digits. `bin/test`
+(`go test -v ./...`) runs it; `go vet ./...` passes.
 
 Manual smoke test without the interactive prompt (output recorded on
 linux/arm64, hence `GOARCH=arm64` and `dist/linux/arm64/`; on amd64 use plain
@@ -131,8 +126,6 @@ Flagged, not fixed (see AGENTS.md: propose a scoped modernisation step):
   `-X github.com/feduxorg/local-webserver/cli.CommitHash`, but the package is
   `internal/cli` and `CommitHash`/`BuildDate` are constants, so
   `lw --version` prints `v0.1.0-`.
-- `go vet` and therefore `go test` fail on current Go (see Test). No tests
-  exist.
 - `bin/setup` uses `go get -d`, obsolete in module mode.
 - `docker/Dockerfile` uses `golang:1.12-alpine` and `alpine:3.11`, while
   `go.mod` says 1.13.

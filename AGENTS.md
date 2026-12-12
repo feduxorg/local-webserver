@@ -29,14 +29,14 @@ Commands:
 ```sh
 make build                          # = bin/build, linux/amd64 by default
 GOOS=darwin GOARCH=arm64 bin/build  # output: dist/<GOOS>/<GOARCH>/lw
-bin/test                            # go test -v ./... (no tests exist yet)
+bin/test                            # go test -v ./... (tests in internal/cli)
 GOOS=linux GOARCH=amd64 bin/package # tar.gz next to the binary
 bin/docker/build                    # image from docker/Dockerfile, tag from env.sh
 bin/docker/run                      # run it (pass "sh" for an interactive shell)
 go vet ./...
 ```
 
-Known issues to flag, not to fix unasked: there are no `*_test.go` files;
+Known issues to flag, not to fix unasked:
 `bin/build` stamps `-X github.com/feduxorg/local-webserver/cli.CommitHash`,
 but the values are constants in `internal/cli`, so version stamping has no
 effect; `bin/setup` uses `go get -d` (obsolete in module mode); the
@@ -212,10 +212,9 @@ Default behaviours for this repository:
   deprecated actions, `go get -d`, the Dockerfile base images), name the
   problem and propose a separate, scoped modernisation step instead of
   folding it in.
-- There is no test suite. Before fixing a bug, ask whether to add one, as the
-  Debugging section requires; a first test would typically cover
-  `internal/cli` (interface listing, flag defaults, server handler with
-  `httptest`).
+- The test suite is small (`internal/cli/network_interfaces_test.go`). Fix
+  bugs test-first (Debugging section) and extend the tests in `internal/cli`
+  (interface listing, flag defaults, server handler with `httptest`).
 - Version stamping is broken (`-X` targets a non-existent package path and
   constants). Mention it when version output matters; do not fix it unasked.
 - Remember that `lw` binds to whatever interface the user chooses and serves
