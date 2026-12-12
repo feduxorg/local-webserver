@@ -49,7 +49,7 @@ func (l *InterfaceList) GetInterfaces() []NetworkInterface {
 }
 
 func (l *InterfaceList) Get(interfaceNumber int) (NetworkInterface, error) {
-	if interfaceNumber > len(l.Interfaces) {
+	if interfaceNumber >= len(l.Interfaces) {
 		return NetworkInterface{}, InvalidNetworkInterfaceError{interfaceNumber}
 	}
 

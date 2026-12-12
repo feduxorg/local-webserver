@@ -1,13 +1,13 @@
 package cli
 
 import (
+	"crypto/rand"
 	"fmt"
 	"log"
-	"math/rand"
+	"math/big"
 	"os"
 	"path/filepath"
 	"strconv"
-	"time"
 
 	"github.com/alecthomas/kingpin"
 )
@@ -59,9 +59,13 @@ func (c *Config) ParseArgs() {
 }
 
 func randomInt(min, max int) int {
-	rand.Seed(time.Now().Unix())
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(max-min)))
 
-	return rand.Intn(max-min) + min
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return int(n.Int64()) + min
 }
 
 func randomStr(min, max int) string {

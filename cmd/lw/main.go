@@ -2,14 +2,15 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log"
-	"net/http"
+	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 
 	"github.com/feduxorg/local-webserver/internal/cli"
-	"github.com/gorilla/handlers"
 	"github.com/skratchdot/open-golang/open"
 )
 
@@ -31,22 +32,41 @@ func main() {
 		fmt.Println("")
 	}
 
-	if strings.Count(conf.NetworkInterface, ":") > 1 {
-		conf.NetworkInterface = fmt.Sprintf("[%s]", conf.NetworkInterface)
+	host := strings.Trim(conf.NetworkInterface, "[]")
+	bind := net.JoinHostPort(host, strconv.Itoa(conf.Port))
+
+	files, err := cli.NewSafeFileSystem(conf.WorkingDirectory)
+	if err != nil {
+		log.Fatal(err)
 	}
 
-	url := fmt.Sprintf("http://%s:%d/index.html", conf.NetworkInterface, conf.Port)
-	listen := fmt.Sprintf("%s:%d", conf.NetworkInterface, conf.Port)
+	// Listen before opening the browser: if the port is taken, the browser must
+	// not show whatever else is running there.
+	listener, err := net.Listen("tcp", bind)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if conf.OpenBrowser {
-		openBrowser(url, conf.Silent)
+		openBrowser(fmt.Sprintf("http://%s/index.html", bind), conf.Silent)
 	}
 
-	startServer(conf.WorkingDirectory, listen, conf.Silent)
+	var accessLog io.Writer
+
+	if !conf.Silent {
+		fmt.Printf("Server listens on %s\n", bind)
+		fmt.Printf("\nRequests:\n")
+		accessLog = os.Stdout
+	}
+
+	listenIP := listener.Addr().(*net.TCPAddr).IP
+	handler := cli.NewHandler(files, host, listenIP, accessLog)
+
+	log.Fatal(cli.NewServer(handler).Serve(listener))
 }
 
 func openBrowser(url string, silent bool) {
-	if silent == false {
+	if !silent {
 		fmt.Printf("Open browser with %s\n", url)
 	}
 
@@ -55,22 +75,4 @@ func openBrowser(url string, silent bool) {
 	if err != nil {
 		log.Fatal(err)
 	}
-}
-
-func startServer(directory string, bind string, silent bool) {
-	if silent == false {
-		fmt.Printf("Server listens on %s\n", bind)
-		fmt.Printf("\nRequests:\n")
-	}
-
-	var http_handler http.Handler
-
-	if silent == true {
-		http_handler = http.FileServer(http.Dir(directory))
-	} else {
-		http_handler = handlers.CombinedLoggingHandler(os.Stdout, http.FileServer(http.Dir(directory)))
-	}
-
-	http.Handle("/", http_handler)
-	panic(http.ListenAndServe(bind, nil))
 }
