@@ -1,6 +1,6 @@
 # OWASP / CWE Hardening Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax.
 
 **Plan-ID:** eadcb644
 
@@ -45,57 +45,82 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 1: Toolchain and dependencies
 
+- Commit: 5ccca64a5588fee606d9a2ff2497147c1cd78ec9
+
 **Files:** `go.mod`, `go.sum`
 
-- [ ] `go mod edit -go=1.26 -toolchain=go1.27.5`
-- [ ] `go get github.com/gorilla/handlers@v1.5.2 && go mod tidy`
-- [ ] `go vet ./... && go test ./... && govulncheck ./...` pass
-- [ ] Commit
+- [x] `go mod edit -go=1.26 -toolchain=go1.27.5`
+- [x] `go get github.com/gorilla/handlers@v1.5.2 && go mod tidy`
+- [x] `go vet ./... && go test ./... && govulncheck ./...` pass
+- [x] Commit
 
 ### Task 2: Confined file system
+
+- Commit: 80274ec92e8e65295aef68872c06fdea7aff1b2c
 
 **Files:** create `internal/cli/filesystem.go`, `internal/cli/filesystem_test.go`
 
 **Interfaces:** Produces `NewSafeFileSystem(root *os.Root) http.FileSystem`.
 
-- [ ] Failing tests: dotfile 404, nested dotfile 404, `.well-known` 200, dotfiles absent from listing, escaping symlink 404, relative inside symlink 200
-- [ ] Implement wrapper over `http.FS(root.FS())` with `isHidden(name string) bool`
-- [ ] Tests pass, commit
+- [x] Failing tests: dotfile 404, nested dotfile 404, `.well-known` 200, dotfiles absent from listing, escaping symlink 404, relative inside symlink 200
+- [x] Implement wrapper over `http.FS(root.FS())` with `isHidden(name string) bool`
+- [x] Tests pass, commit
 
 ### Task 3: Handler chain and server
+
+- Commit: 59ffa6d70452d86e0d6e29ffc9fa9f0efa6b48e2
 
 **Files:** replace `internal/cli/server.go`, create `internal/cli/server_test.go`, modify `cmd/lw/main.go`
 
 **Interfaces:** Produces `NewHandler(fs http.FileSystem, bindHost string, accessLog io.Writer) http.Handler` and `NewServer(h http.Handler) *http.Server`.
 
-- [ ] Failing tests: foreign Host on loopback 403, `localhost`/`127.0.0.1`/`[::1]` 200, any Host on `0.0.0.0` 200, DELETE 405 with `Allow`, `nosniff` set, userinfo never reaches the log, timeouts non-zero
-- [ ] Implement, wire `main.go` (listen before opening the browser)
-- [ ] Tests pass, `curl` probe of the binary, commit
+- [x] Failing tests: foreign Host on loopback 403, `localhost`/`127.0.0.1`/`[::1]` 200, any Host on `0.0.0.0` 200, DELETE 405 with `Allow`, `nosniff` set, userinfo never reaches the log, timeouts non-zero
+- [x] Implement, wire `main.go` (listen before opening the browser)
+- [x] Tests pass, `curl` probe of the binary, commit
 
 ### Task 4: Index bounds and port randomness
 
+- Commit: 4d51285398bfb99d9590992292c0f3696b08be43
+
 **Files:** `internal/cli/network_interfaces.go`, `internal/cli/config.go`, tests
 
-- [ ] Failing test: `Get(Count())` returns `InvalidNetworkInterfaceError`
-- [ ] `>=` in `Get`; `crypto/rand` in `randomInt`
-- [ ] Tests pass, commit
+- [x] Failing test: `Get(Count())` returns `InvalidNetworkInterfaceError`
+- [x] `>=` in `Get`; `crypto/rand` in `randomInt`
+- [x] Tests pass, commit
 
 ### Task 5: CI
 
+- Commit: a2a602ae5c7c9d030ecfc5d24e551b9969573265
+
 **Files:** `.github/workflows/go.yml`, `.github/workflows/dockerimage.yml`, `renovate.json`
 
-- [ ] Pin actions to commit SHAs, least-privilege `permissions`, replace archived release actions with `gh`, replace `actions-hub/*` with `docker/login-action`, login only on tags, tag name via `env`
-- [ ] `actionlint` passes, commit
+- [x] Pin actions to commit SHAs, least-privilege `permissions`, replace archived release actions with `gh`, replace `actions-hub/*` with `docker/login-action`, login only on tags, tag name via `env`
+- [x] `actionlint` passes, commit
 
 ### Task 6: Image
 
+- Commit: f741dc2c9e8644d854dde6ea71f86b252b0147ad
+
 **Files:** `docker/Dockerfile`
 
-- [ ] `golang:1.27.5-alpine`, `alpine:3.24`, `USER 65534:65534`
-- [ ] Build, run, `curl`; commit
+- [x] `golang:1.27.5-alpine`, `alpine:3.24`, `USER 65534:65534`
+- [x] Build, run, `curl`; commit
 
 ### Task 7: Documentation
 
+- Commit: 9f6ddb5ee2c8a5a253f1ca674b8714cba27d4400
+
 **Files:** `README.md`, `README.dev.md`, `AGENTS.md`, `REQUIREMENT.md`, `CHANGES.md`, `CHANGES.llm.md`
 
-- [ ] Describe behaviour changes, remove stale Go 1.13 / deprecated-action statements, commit
+- [x] Describe behaviour changes, remove stale Go 1.13 / deprecated-action statements, commit
+
+### Task 8: Review findings
+
+- Commit: 59eaab25f8b4473f7beb192484fe63bbaaae55ca
+
+Independent review of tasks 1-7. Added after the plan was executed.
+
+- [x] Failing tests for symlinks to hidden files, loopback names, `OPTIONS *`, recreated directory, non-UTF-8 names
+- [x] Fix, document `--network host`, commit
+
+Task 2 changed: `NewSafeFileSystem(directory string) (http.FileSystem, error)`, opening `os.Root` per request. Task 3 changed: `NewHandler(files, bindName, listenIP, accessLog)`.
