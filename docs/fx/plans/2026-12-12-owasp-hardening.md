@@ -45,7 +45,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 1: Toolchain and dependencies
 
-- Commit: 5ccca64a5588fee606d9a2ff2497147c1cd78ec9
+- Commit: 96fdd719484f7a3d1873db886dc31bd95f7b22f8
 
 **Files:** `go.mod`, `go.sum`
 
@@ -56,7 +56,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 2: Confined file system
 
-- Commit: 80274ec92e8e65295aef68872c06fdea7aff1b2c
+- Commit: b754d3491788a4caecf20eed8835909fc1eb283b
 
 **Files:** create `internal/cli/filesystem.go`, `internal/cli/filesystem_test.go`
 
@@ -68,7 +68,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 3: Handler chain and server
 
-- Commit: 59ffa6d70452d86e0d6e29ffc9fa9f0efa6b48e2
+- Commit: f5dbdc6554f2bd13ba59508eba7a3be0c7a08103
 
 **Files:** replace `internal/cli/server.go`, create `internal/cli/server_test.go`, modify `cmd/lw/main.go`
 
@@ -80,7 +80,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 4: Index bounds and port randomness
 
-- Commit: 4d51285398bfb99d9590992292c0f3696b08be43
+- Commit: c32cbb088a6be509cf63ad16e695fe36754fc35f
 
 **Files:** `internal/cli/network_interfaces.go`, `internal/cli/config.go`, tests
 
@@ -90,7 +90,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 5: CI
 
-- Commit: a2a602ae5c7c9d030ecfc5d24e551b9969573265
+- Dropped on rebase: `main` removed the workflows (0493be1).
 
 **Files:** `.github/workflows/go.yml`, `.github/workflows/dockerimage.yml`, `renovate.json`
 
@@ -99,7 +99,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 6: Image
 
-- Commit: f741dc2c9e8644d854dde6ea71f86b252b0147ad
+- Commit: 6c833889199c120524f066f114045c034410faa4
 
 **Files:** `docker/Dockerfile`
 
@@ -108,7 +108,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 7: Documentation
 
-- Commit: 9f6ddb5ee2c8a5a253f1ca674b8714cba27d4400
+- Commit: f83fd21b888c284c8d89a656acb4eb029f15afda
 
 **Files:** `README.md`, `README.dev.md`, `AGENTS.md`, `REQUIREMENT.md`, `CHANGES.md`, `CHANGES.llm.md`
 
@@ -116,7 +116,7 @@ Accepted residual risk: no TLS/authentication (non-goal); directory listing is t
 
 ### Task 8: Review findings
 
-- Commit: 59eaab25f8b4473f7beb192484fe63bbaaae55ca
+- Commit: 776af60a92959669ee08217e23d64e9ae7edc710
 
 Independent review of tasks 1-7. Added after the plan was executed.
 
@@ -124,3 +124,9 @@ Independent review of tasks 1-7. Added after the plan was executed.
 - [x] Fix, document `--network host`, commit
 
 Task 2 changed: `NewSafeFileSystem(directory string) (http.FileSystem, error)`, opening `os.Root` per request. Task 3 changed: `NewHandler(files, bindName, listenIP, accessLog)`.
+
+### Task 9: Windows tests
+
+- Commit: 07abd29a6d51f15cfda4fe8fea24ac03742bec1b
+
+Added after review: 8.3 short names are only testable on Windows. Not yet run. The CI job first written for it was dropped on rebase.
