@@ -63,7 +63,9 @@ go mod download         # replacement for bin/setup
 
 Tests live in `internal/cli`: interface list (`network_interfaces_test.go`),
 served files (`filesystem_test.go`) and request handling (`server_test.go`).
-`bin/test` (`go test -v ./...`) runs them; `go vet ./...` passes. Check for
+`bin/test` (`go test -v ./...`) runs them; `go vet ./...` passes.
+`filesystem_windows_test.go` (8.3 short names) only runs on Windows: run
+`go test ./...` there before releasing a Windows build. Check for
 known vulnerabilities with
 `go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...`, as CI does.
 

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -46,7 +47,7 @@ func newFixture(t *testing.T) string {
 		"chain":       "env.txt",
 	}
 	for name, target := range links {
-		if err := os.Symlink(target, filepath.Join(served, name)); err != nil {
+		if err := os.Symlink(filepath.FromSlash(target), filepath.Join(served, name)); err != nil {
 			t.Skipf("symlinks not available: %v", err)
 		}
 	}
@@ -150,6 +151,10 @@ func TestSafeFileSystemFollowsRecreatedDirectory(t *testing.T) {
 }
 
 func TestSafeFileSystemServesNamesWhichAreNotUTF8(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows file names are UTF-16")
+	}
+
 	directory := t.TempDir()
 	if err := os.WriteFile(filepath.Join(directory, "caf\xe9.txt"), []byte("latin1"), 0o644); err != nil {
 		t.Skipf("file system refuses the name: %v", err)
