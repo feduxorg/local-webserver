@@ -6,7 +6,7 @@
 
 - Start serving with one command: `lw` serves its own directory (or `--directory`), lets the user pick a network interface (7 s timeout, default `127.0.0.1`), picks a random port between 1024 and 65535 unless `--port` is given, and opens the browser unless `--no-browser` is given.
 - Stay a single executable with a handful of flags (`--port`, `--interface`, `--silent`, `--directory`, `--browser`/`--no-browser`, `--version`) and no configuration file.
-- Build for Linux, macOS and Windows from one source tree (`bin/build` with `GOOS`/`GOARCH`), package release archives (`bin/package`) and a Docker image serving `/data` on port 80 (`docker/Dockerfile`).
+- Build for Linux, macOS and Windows from one source tree (`bin/build` with `GOOS`/`GOARCH`), publish release archives on tags (`.github/workflows/go.yml`) and a Docker image serving `/data` on port 80 (`docker/Dockerfile`).
 - Be safe by default: serve read-only, never hidden files or anything outside the directory, bind to `127.0.0.1` unless the user explicitly chooses a wider interface, and print the bound address (`Server listens on <interface>:<port>`) at startup.
 
 ## Non-Goals
@@ -20,7 +20,6 @@
 - Legacy codebase: kingpin flags, default branch `master`. Releases and images are built with a Go version which still gets security fixes.
 - The test suite is small (`internal/cli`); agents fix bugs test-first and extend it. Before fixing a bug in an area without tests, agents get a decision from the human partner on whether to add tests there first.
 - Known issues stay as they are unless a task asks for them: `--silent` has no effect (`Config.ParseArgs` never copies the flag), version stamping via `-X` has no effect, `bin/setup` uses `go get -d`.
-- [Open: Is publishing new releases (GitHub release archives, Docker Hub image) still a goal, or is `lw` now built only from source for personal use?]
 - [Open: Should `lw` print an explicit warning when it binds to an interface other than `127.0.0.1`, so the user sees that the directory is reachable from the network?]
 
 ## Acceptance Criteria
