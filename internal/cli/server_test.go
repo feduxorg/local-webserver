@@ -3,16 +3,29 @@ package cli
 import (
 	"bytes"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
+// listenIP mimics what net.Listen resolves the interface name to.
+func listenIP(bindHost string) net.IP {
+	switch bindHost {
+	case "localhost", "localhost.":
+		return net.ParseIP("127.0.0.1")
+	case "ip6-localhost":
+		return net.ParseIP("::1")
+	}
+
+	return net.ParseIP(bindHost)
+}
+
 func testHandler(t *testing.T, bindHost string, accessLog io.Writer) http.Handler {
 	t.Helper()
 
-	return NewHandler(NewSafeFileSystem(newFixture(t)), bindHost, accessLog)
+	return NewHandler(newSafeFiles(t, newFixture(t)), bindHost, listenIP(bindHost), accessLog)
 }
 
 func serve(handler http.Handler, method, host string) *httptest.ResponseRecorder {
@@ -42,6 +55,9 @@ func TestHandlerChecksHostOnLoopback(t *testing.T) {
 		{"127.0.0.1", "192.168.1.10:8080", http.StatusForbidden},
 		{"localhost", "evil.example", http.StatusForbidden},
 		{"::1", "evil.example", http.StatusForbidden},
+		{"ip6-localhost", "evil.example", http.StatusForbidden},
+		{"ip6-localhost", "ip6-localhost:8080", http.StatusOK},
+		{"localhost.", "evil.example", http.StatusForbidden},
 		{"0.0.0.0", "myhost.local:8080", http.StatusOK},
 		{"192.168.1.10", "myhost.local:8080", http.StatusOK},
 	}
@@ -113,5 +129,12 @@ func TestServerLimitsSlowClients(t *testing.T) {
 	// A write timeout would cut off large downloads.
 	if server.WriteTimeout != 0 {
 		t.Errorf("WriteTimeout %s, want none", server.WriteTimeout)
+	}
+}
+
+// Otherwise net/http answers "OPTIONS *" itself, without check and log.
+func TestServerLeavesOptionsToHandler(t *testing.T) {
+	if !NewServer(http.NotFoundHandler()).DisableGeneralOptionsHandler {
+		t.Error("general OPTIONS handler is enabled")
 	}
 }

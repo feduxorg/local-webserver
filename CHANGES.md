@@ -13,7 +13,8 @@ Format follows Keep a Changelog (https://keepachangelog.com).
   listed.
 - Symlinks which leave the served directory, and absolute symlinks, return 404.
 - Only `GET` and `HEAD` are allowed.
-- The Docker image runs as `nobody`; mounted files must be readable by it.
+- The Docker image runs as `nobody`; mounted files must be readable by it, and
+  with `--network host` it cannot listen on port 80.
 - `lw` exits if the directory does not exist or the port is taken, before
   opening the browser.
 - Building needs Go 1.26 or newer.

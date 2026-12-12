@@ -11,7 +11,7 @@ import (
 )
 
 // newFixture builds a served directory with a secret file next to it, outside.
-func newFixture(t *testing.T) *os.Root {
+func newFixture(t *testing.T) string {
 	t.Helper()
 
 	base := t.TempDir()
@@ -41,6 +41,9 @@ func newFixture(t *testing.T) *os.Root {
 		"escape-dir":  "../outside",
 		"escape-file": "../outside/key.txt",
 		"inside":      "public.txt",
+		"env.txt":     ".env",
+		"repo":        ".git",
+		"chain":       "env.txt",
 	}
 	for name, target := range links {
 		if err := os.Symlink(target, filepath.Join(served, name)); err != nil {
@@ -48,13 +51,18 @@ func newFixture(t *testing.T) *os.Root {
 		}
 	}
 
-	root, err := os.OpenRoot(served)
+	return served
+}
+
+func newSafeFiles(t *testing.T, directory string) http.FileSystem {
+	t.Helper()
+
+	files, err := NewSafeFileSystem(directory)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { root.Close() })
 
-	return root
+	return files
 }
 
 func get(t *testing.T, handler http.Handler, path string) (int, string) {
@@ -71,7 +79,7 @@ func get(t *testing.T, handler http.Handler, path string) (int, string) {
 }
 
 func TestSafeFileSystemServesAndRefuses(t *testing.T) {
-	handler := http.FileServer(NewSafeFileSystem(newFixture(t)))
+	handler := http.FileServer(newSafeFiles(t, newFixture(t)))
 
 	for path, want := range map[string]int{
 		"/public.txt":                  http.StatusOK,
@@ -87,6 +95,10 @@ func TestSafeFileSystemServesAndRefuses(t *testing.T) {
 		"/escape-dir/key.txt":          http.StatusNotFound,
 		"/%2e%2e/outside/key.txt":      http.StatusNotFound,
 		"/missing.txt":                 http.StatusNotFound,
+		"/env.txt":                     http.StatusNotFound,
+		"/repo/config":                 http.StatusNotFound,
+		"/repo/":                       http.StatusNotFound,
+		"/chain":                       http.StatusNotFound,
 	} {
 		code, body := get(t, handler, path)
 		if code != want {
@@ -99,7 +111,7 @@ func TestSafeFileSystemServesAndRefuses(t *testing.T) {
 }
 
 func TestSafeFileSystemHidesDotfilesInListings(t *testing.T) {
-	handler := http.FileServer(NewSafeFileSystem(newFixture(t)))
+	handler := http.FileServer(newSafeFiles(t, newFixture(t)))
 
 	_, body := get(t, handler, "/")
 	for _, hidden := range []string{".env", ".git"} {
@@ -111,5 +123,45 @@ func TestSafeFileSystemHidesDotfilesInListings(t *testing.T) {
 		if !strings.Contains(body, visible) {
 			t.Errorf("listing misses %q:\n%s", visible, body)
 		}
+	}
+}
+
+// Site generators remove and recreate their output directory.
+func TestSafeFileSystemFollowsRecreatedDirectory(t *testing.T) {
+	directory := filepath.Join(t.TempDir(), "site")
+	if err := os.Mkdir(directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	handler := http.FileServer(newSafeFiles(t, directory))
+
+	if err := os.Remove(directory); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(directory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, "new.txt"), []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if code, body := get(t, handler, "/new.txt"); code != http.StatusOK || body != "new" {
+		t.Errorf("GET /new.txt: %d %q", code, body)
+	}
+}
+
+func TestSafeFileSystemServesNamesWhichAreNotUTF8(t *testing.T) {
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "caf\xe9.txt"), []byte("latin1"), 0o644); err != nil {
+		t.Skipf("file system refuses the name: %v", err)
+	}
+
+	if code, body := get(t, http.FileServer(newSafeFiles(t, directory)), "/caf%E9.txt"); code != http.StatusOK || body != "latin1" {
+		t.Errorf("GET /caf%%E9.txt: %d %q", code, body)
+	}
+}
+
+func TestSafeFileSystemRefusesMissingDirectory(t *testing.T) {
+	if _, err := NewSafeFileSystem(filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Error("no error for a missing directory")
 	}
 }

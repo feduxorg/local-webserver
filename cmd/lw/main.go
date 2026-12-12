@@ -35,7 +35,7 @@ func main() {
 	host := strings.Trim(conf.NetworkInterface, "[]")
 	bind := net.JoinHostPort(host, strconv.Itoa(conf.Port))
 
-	root, err := os.OpenRoot(conf.WorkingDirectory)
+	files, err := cli.NewSafeFileSystem(conf.WorkingDirectory)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -59,7 +59,8 @@ func main() {
 		accessLog = os.Stdout
 	}
 
-	handler := cli.NewHandler(cli.NewSafeFileSystem(root), host, accessLog)
+	listenIP := listener.Addr().(*net.TCPAddr).IP
+	handler := cli.NewHandler(files, host, listenIP, accessLog)
 
 	log.Fatal(cli.NewServer(handler).Serve(listener))
 }

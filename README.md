@@ -228,6 +228,10 @@ Then open `http://localhost:8080/`.
 The server runs as `nobody` (UID 65534), so the files mounted at `/data` must be
 readable by that user. To run it as yourself, add `--user "$(id -u):$(id -g)"`.
 
+Docker's default network lets this user listen on port 80. With
+`--network host`, or on runtimes which reserve ports below 1024, it cannot; add
+`--user 0`, or run `lw` with another `--port`.
+
 ## Repository layout
 
 | Path | Content |

@@ -5,14 +5,21 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 )
 
-// NewSafeFileSystem serves the files below root. Hidden files are neither
+// NewSafeFileSystem serves the files below directory. Hidden files are neither
 // served nor listed, and os.Root refuses symlinks which leave the directory.
-func NewSafeFileSystem(root *os.Root) http.FileSystem {
-	return safeFileSystem{files: http.FS(root.FS())}
+func NewSafeFileSystem(directory string) (http.FileSystem, error) {
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return nil, err
+	}
+
+	return safeFileSystem{directory: directory}, root.Close()
 }
 
 // isHidden reports whether any element of the path is a dotfile. ".well-known"
@@ -24,15 +31,11 @@ func isHidden(name string) bool {
 }
 
 type safeFileSystem struct {
-	files http.FileSystem
+	directory string
 }
 
 func (s safeFileSystem) Open(name string) (http.File, error) {
-	if isHidden(name) {
-		return nil, fs.ErrNotExist
-	}
-
-	file, err := s.files.Open(name)
+	file, err := s.open(name)
 
 	if errors.Is(err, fs.ErrPermission) {
 		return nil, err
@@ -45,6 +48,56 @@ func (s safeFileSystem) Open(name string) (http.File, error) {
 	}
 
 	return safeFile{file}, nil
+}
+
+func (s safeFileSystem) open(name string) (*os.File, error) {
+	relative := path.Clean("/" + name)[1:]
+	if relative == "" {
+		relative = "."
+	}
+
+	// On Windows a backslash separates elements, too, and would hide them from
+	// isHidden.
+	if isHidden(relative) || (filepath.Separator != '/' && strings.ContainsRune(relative, filepath.Separator)) {
+		return nil, fs.ErrNotExist
+	}
+
+	// Opened per request: the directory may be removed and created again.
+	root, err := os.OpenRoot(s.directory)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+
+	file, err := root.Open(filepath.FromSlash(relative))
+	if err != nil {
+		return nil, err
+	}
+
+	if s.leadsToHidden(relative) {
+		file.Close()
+		return nil, fs.ErrNotExist
+	}
+
+	return file, nil
+}
+
+// leadsToHidden follows symlinks, "public.txt" may point to ".env". This is only
+// about hiding, os.Root keeps the access inside of the directory.
+func (s safeFileSystem) leadsToHidden(relative string) bool {
+	base, err := filepath.EvalSymlinks(s.directory)
+	if err != nil {
+		return true
+	}
+
+	target, err := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(relative)))
+	if err != nil {
+		return true
+	}
+
+	resolved, err := filepath.Rel(base, target)
+
+	return err != nil || isHidden(filepath.ToSlash(resolved))
 }
 
 // safeFile removes hidden entries from directory listings. It deliberately only

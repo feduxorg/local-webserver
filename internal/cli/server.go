@@ -10,10 +10,10 @@ import (
 	"github.com/gorilla/handlers"
 )
 
-// NewHandler serves files read-only. bindHost is the address the server listens
-// on. A nil accessLog disables logging.
-func NewHandler(files http.FileSystem, bindHost string, accessLog io.Writer) http.Handler {
-	handler := guard(http.FileServer(files), bindHost)
+// NewHandler serves files read-only. bindName is the interface the user asked
+// for, listenIP the address it resolved to. A nil accessLog disables logging.
+func NewHandler(files http.FileSystem, bindName string, listenIP net.IP, accessLog io.Writer) http.Handler {
+	handler := guard(http.FileServer(files), bindName, listenIP)
 
 	if accessLog != nil {
 		handler = handlers.CombinedLoggingHandler(accessLog, handler)
@@ -31,18 +31,20 @@ func NewServer(handler http.Handler) *http.Server {
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    64 << 10,
+		// Let "OPTIONS *" pass the same checks and log as everything else.
+		DisableGeneralOptionsHandler: true,
 	}
 }
 
-func guard(next http.Handler, bindHost string) http.Handler {
-	loopbackOnly := isLoopback(bindHost)
+func guard(next http.Handler, bindName string, listenIP net.IP) http.Handler {
+	loopbackOnly := listenIP.IsLoopback()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 
 		// Refuse foreign names on loopback, otherwise a website could read the
 		// files via DNS rebinding.
-		if loopbackOnly && !isLoopback(hostname(r.Host)) {
+		if loopbackOnly && !isLocalName(hostname(r.Host), bindName) {
 			http.Error(w, "Forbidden host", http.StatusForbidden)
 			return
 		}
@@ -79,8 +81,10 @@ func hostname(hostport string) string {
 	return hostport
 }
 
-func isLoopback(host string) bool {
+// isLocalName reports whether a website cannot choose this name: localhost, a
+// loopback address or the name the user started the server with.
+func isLocalName(host, bindName string) bool {
 	host = strings.Trim(host, "[]")
 
-	return strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback()
+	return strings.EqualFold(host, "localhost") || strings.EqualFold(host, bindName) || net.ParseIP(host).IsLoopback()
 }
