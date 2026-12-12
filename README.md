@@ -1,8 +1,5 @@
 # Local Webserver
 
-![Go Build Status](https://github.com/feduxorg/local-webserver/workflows/Go/badge.svg)
-![Docker Build Status](https://github.com/feduxorg/local-webserver/workflows/Docker/badge.svg)
-
 ## Introduction
 
 This repository provides `lw`, a local webserver which serves the local
@@ -224,7 +221,6 @@ Then open `http://localhost:8080/`.
 | `bin/` | Developer scripts: `build`, `test`, `setup`, `package`, `docker/{build,run,deploy}` |
 | `docker/Dockerfile` | Multi-stage image serving `/data` on port 80 |
 | `env.sh` | Defaults for the Docker scripts (registry, tag, project path) |
-| `.github/workflows/` | CI: test and cross-build on push, release and Docker push on tags |
 | `resources/` | Icons and the README illustration |
 
 ## Development
