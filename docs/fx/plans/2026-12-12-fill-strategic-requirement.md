@@ -182,6 +182,7 @@ On completion tick each step (`- [x]`). Record each checkpoint commit as a `- Co
 ### Task 1: Fix the interface-number error message (TDD)
 
 - Tests: `go vet ./...` exit 0; `?   	github.com/feduxorg/local-webserver/cmd/lw	[no test files]`; `ok  	github.com/feduxorg/local-webserver/internal/cli	0.002s`
+- Commit: a71008cc13f9ae7cd86ac9f1a1cd04687c04a725
 
 **Files:**
 - Create: `$WT/internal/cli/network_interfaces_test.go`
@@ -324,12 +325,12 @@ Expected: the commit succeeds; the count prints `2`; the status prints nothing.
 - Consumes: Task 1's passing `go vet ./...` and `go test ./...`.
 - Produces: `REQUIREMENT.md` referenced by `AGENTS.md` § Strategic Requirement.
 
-- [ ] **Step 1: Verify the baseline** (prelude plus the workspace guard)
+- [x] **Step 1: Verify the baseline** (prelude plus the workspace guard)
 
 Run: `grep -c 'One sentence that states the project' "$WT/REQUIREMENT.md"; go -C "$WT" vet ./... && echo VET-OK`
 Expected: `1`, then `VET-OK`.
 
-- [ ] **Step 2: Write `REQUIREMENT.md`**
+- [x] **Step 2: Write `REQUIREMENT.md`**
 
 Replace the whole of `$WT/REQUIREMENT.md` with:
 
@@ -367,7 +368,7 @@ Replace the whole of `$WT/REQUIREMENT.md` with:
 - `go vet ./...` and `go test ./...` pass, and `README.md` usage examples match the flags `lw --help` prints.
 ```
 
-- [ ] **Step 3: Verify the new content**
+- [x] **Step 3: Verify the new content**
 
 Run: `grep -c 'One sentence that states the project\|\[Primary goal\|\[Observable condition' "$WT/REQUIREMENT.md"; grep -c '^## \(Goals\|Non-Goals\|Constraints\|Acceptance Criteria\)$' "$WT/REQUIREMENT.md"; head -1 "$WT/REQUIREMENT.md"; sed -n '/^## Acceptance Criteria$/,$p' "$WT/REQUIREMENT.md" | grep -c '\[Open:'; sed -n 3p "$WT/REQUIREMENT.md" | wc -w`
 Expected:
@@ -382,7 +383,7 @@ Expected:
 Run: `go -C "$WT" vet ./... && go -C "$WT" test ./... >/dev/null && echo AC-VET-TEST-OK`
 Expected: `AC-VET-TEST-OK` (the acceptance criterion holds on this tree).
 
-- [ ] **Step 4: Add the `CHANGES.llm.md` entry**
+- [x] **Step 4: Add the `CHANGES.llm.md` entry**
 
 Insert this line directly below `## [Unreleased]` and its blank line in `$WT/CHANGES.llm.md` (above the existing 2026-12-12 setup entry):
 
@@ -393,7 +394,7 @@ Insert this line directly below `## [Unreleased]` and its blank line in `$WT/CHA
 Run: `sed -n '7,10p' "$WT/CHANGES.llm.md" | cut -c1-60`
 Expected: line 1 `## [Unreleased]`, line 2 empty, line 3 `- 2026-12-12 Fixed the "unknown interface number" error mess`, line 4 `- 2026-12-12 Added agent setup with fx 9.16.0 (AGENTS.md, R`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Tick Steps 1-5 of this task and add Task 1's `- Commit: <sha>` line under `### Task 1` (the SHA printed by `git -C "$WT" log -1 --format=%H --grep='task 1 — fix'`). Write `$WT/.tmp/commit-task-2.txt` with exactly:
 
