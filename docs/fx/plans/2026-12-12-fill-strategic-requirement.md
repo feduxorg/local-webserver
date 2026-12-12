@@ -427,6 +427,7 @@ Expected: the commit succeeds; the count prints `3`; the status prints nothing.
 
 - Secret scan: 3 commits scanned. … no leaks found (gitleaks, 655e410e..5e51e7a4)
 - DELIVERY BLOCKED: PR (branch pushed) (2026-12-12T14:12Z) — resume at Task 3 Step 5 (gh pr create: GraphQL: Resource not accessible by personal access token (createPullRequest))
+- PR: https://github.com/feduxorg/local-webserver/pull/2 (gh pr create after the token got PR rights, 2026-12-12)
 
 **Files:**
 - Modify: `$WT/$PLAN_FILE` (ticks, last `- Commit:` lines, `- PR:` or `- DELIVERY BLOCKED:`)
@@ -523,7 +524,7 @@ Resume: a blocked run resumes at the step its `- DELIVERY BLOCKED:` line names, 
   git -C "$WT" push -u origin "$BRANCH"
   ```
   Expected: `* [new branch]      fx/fill-strategic-requirement -> fx/fill-strategic-requirement`.
-- [ ] **Step 5: Open PR**
+- [x] **Step 5: Open PR**
   ```bash
   gh pr create --repo feduxorg/local-webserver --base master --head fx/fill-strategic-requirement --title "Fix interface-number error message (go vet) and fill REQUIREMENT.md" --body-file "$WT/.tmp/pr-body.md"
   ```
