@@ -4,6 +4,7 @@ set -x
 
 : ${GOOS:=linux}
 : ${GOARCH:=amd64}
+export GOOS GOARCH
 
 COMMIT_HASH=$(git rev-parse --short HEAD 2>/dev/null)
 BUILD_DATE=$(date +%FT%T%z)

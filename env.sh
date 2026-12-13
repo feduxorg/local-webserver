@@ -1,4 +1,4 @@
-: ${CI_REGISTRY:=registry-1.docker.com}
+: ${CI_REGISTRY:=ghcr.io}
 : ${CI_COMMIT_SHA:=latest}
 : ${CI_PROJECT_PATH:=feduxorg/local-webserver}
 : ${CI_PROJECT_NAME:=my-project}

@@ -123,7 +123,7 @@ Flags:
 | `--directory` | directory containing the `lw` binary | Directory to serve |
 | `--browser` / `--no-browser` | `--browser` | Open the URL in the default browser |
 | `--silent` | off | Intended to suppress output; currently has no effect (see [README.dev.md](README.dev.md#known-issues)) |
-| `--version` | | Print the version, e.g. `v0.1.0-` |
+| `--version` | | Print the version, e.g. `v0.4.0-` |
 
 If `--interface` is not given, the server will ask you which interface it
 should use on startup. If you do nothing and wait 7s or press ENTER
@@ -202,12 +202,12 @@ The image exists for linux/amd64 and linux/arm64 (arm64 starting with the
 release after `lw-0.3.0`) and serves `/data` on port 80 (`--interface=0.0.0.0 --port=80 --no-browser`):
 
 ~~~sh
-# image published to Docker Hub by CI on tags
-docker run --rm -p 8080:80 -v "$PWD:/data:ro" feduxorg/local-webserver:latest
+# image published to the GitHub container registry by CI on tags
+docker run --rm -p 8080:80 -v "$PWD:/data:ro" ghcr.io/feduxorg/local-webserver:latest
 
 # or build it locally
-bin/docker/build    # tags registry-1.docker.com/feduxorg/local-webserver:latest
-docker run --rm -p 8080:80 -v "$PWD:/data:ro" registry-1.docker.com/feduxorg/local-webserver:latest
+bin/docker/build    # tags ghcr.io/feduxorg/local-webserver:latest
+docker run --rm -p 8080:80 -v "$PWD:/data:ro" ghcr.io/feduxorg/local-webserver:latest
 ~~~
 
 The local tag comes from `env.sh` (`$CI_REGISTRY/$CI_PROJECT_PATH:$CI_COMMIT_SHA`);

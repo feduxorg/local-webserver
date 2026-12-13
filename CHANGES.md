@@ -5,13 +5,15 @@ Format follows Keep a Changelog (https://keepachangelog.com).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
 ### Added
 
 - Release archives for arm64 on Linux and macOS.
 - The Docker image is published for linux/amd64 and linux/arm64.
-
 - GitHub Actions which build and test the Go code and the Docker image, and on
-  tags publish a GitHub release and the image on Docker Hub.
+  tags publish a GitHub release and the image on the GitHub container registry
+  (`ghcr.io/feduxorg/local-webserver`); Docker Hub gets no new versions.
 
 ### Changed
 
@@ -26,6 +28,9 @@ Format follows Keep a Changelog (https://keepachangelog.com).
 - Building needs Go 1.26 or newer.
 
 ### Fixed
+
+- `bin/build` without `GOOS`/`GOARCH` builds linux/amd64 as documented, not for
+  the build machine.
 
 ### Security
 
