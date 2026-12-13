@@ -22,7 +22,7 @@ Layout:
   `docker/{build,run,deploy}`); `env.sh`: Docker defaults.
 - `docker/Dockerfile`: multi-stage image serving `/data` on port 80.
 - `.github/workflows/`: `go.yml` (test, cross-build, release on tags) and
-  `dockerimage.yml` (image build and smoke test, Docker Hub push on tags).
+  `dockerimage.yml` (image build and smoke test, ghcr.io push on tags).
 - `resources/`: icons and the README illustration.
 
 Commands:
